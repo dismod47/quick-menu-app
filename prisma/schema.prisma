@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            Int         @id @default(autoincrement())
+  username      String      @unique
+  email         String?     @unique  // For OAuth and password reset
+  password_hash String?     // Nullable for OAuth-only users
+  role          String      // 'admin' or 'restaurant'
+  restaurant_id Int?
+  created_at    DateTime    @default(now())
+
+  restaurant    Restaurant? @relation(fields: [restaurant_id], references: [id])
+  audit_logs    AuditLog[]
+}
+
+// Singleton table for platform-wide settings
+model PlatformSettings {
+  id                  Int      @id @default(autoincrement())
+  commission_percent  Float    @default(15.0)  // Default platform commission (e.g., 15%)
+  admin_emails        Json?    // Array of whitelisted admin emails for OAuth
+  updated_at          DateTime @updatedAt
+}
+
+// Audit log for tracking all admin actions
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  user_id     Int?
+  action      String   // "login", "logout", "restaurant_created", "restaurant_suspended", etc.
+  entity_type String?  // "restaurant", "order", "settings", "user", etc.
+  entity_id   Int?
+  details     Json?    // Before/after values, additional context
+  ip_address  String?
+  created_at  DateTime @default(now())
+
+  user        User?    @relation(fields: [user_id], references: [id])
+
+  @@index([user_id])
+  @@index([action])
+  @@index([entity_type, entity_id])
+  @@index([created_at])
+}
+
+model Restaurant {
+  id                 Int        @id @default(autoincrement())
+  name               String
+  slug               String     @unique
+  created_at         DateTime   @default(now())
+
+  // Status
+  status             String     @default("active")  // "active" or "suspended"
+
+  // Business info
+  address            String?
+  phone              String?
+  email              String?
+  description        String?
+  hours              Json?      // { monday: "9AM-9PM", tuesday: "9AM-9PM", ... }
+
+  // Banner
+  banner_image_url   String?
+
+  // Menu editor config
+  highlight_item_ids Json?      // Array of menu item IDs for highlights section
+  category_order     Json?      // Array of category names in display order
+
+  // Settings
+  ordering_paused           Boolean  @default(false)
+  ordering_paused_message   String?  // Custom message when paused
+  notification_sound        Boolean  @default(true)
+  notification_browser      Boolean  @default(true)
+  order_lead_time_minutes   Int      @default(15)  // Minimum prep time, 0 = ASAP allowed
+
+  // Commission
+  commission_rate    Float      @default(15.0)  // Per-restaurant commission percentage
+
+  // Tax
+  tax_rate           Float      @default(0)     // Tax percentage (e.g., 8.25 for 8.25%)
+
+  users              User[]
+  menu_items         MenuItem[]
+  orders             Order[]
+  payouts            Payout[]
+}
+
+model MenuItem {
+  id             Int        @id @default(autoincrement())
+  restaurant_id  Int
+  name           String
+  price          Float
+  image_url      String?
+  description    String?
+  category       String?
+  is_active      Boolean    @default(true)
+  in_stock       Boolean    @default(true)
+  customizations Json?
+  sort_order     Int        @default(0)  // Order within category
+  created_at     DateTime   @default(now())
+
+  restaurant     Restaurant @relation(fields: [restaurant_id], references: [id], onDelete: Cascade)
+
+  @@index([restaurant_id, category, sort_order])
+}
+
+model Order {
+  id                   Int       @id @default(autoincrement())
+  restaurant_id        Int
+  order_number         String    @unique
+  customer_name        String
+  customer_phone       String?
+  customer_email       String?
+  sms_opt_in           Boolean   @default(false)
+  items                Json      // Array of order items with full details
+  subtotal             Float
+  tax                  Float     @default(0)
+  total                Float
+  tip                  Float     @default(0)   // Tip amount in dollars (not included in commission)
+  special_instructions String?
+  pickup_time          DateTime
+  status               String    @default("confirmed")
+  payment_intent_id    String
+  created_at           DateTime  @default(now())
+  updated_at           DateTime  @updatedAt
+
+  // Commission tracking (snapshot at order time)
+  commission_rate      Float     @default(0)   // Commission rate used for this order
+  commission_amount    Float     @default(0)   // Calculated: total * (rate/100)
+
+  restaurant           Restaurant @relation(fields: [restaurant_id], references: [id])
+  status_history       OrderStatusHistory[]
+  refunds              Refund[]
+
+  @@index([restaurant_id, status])
+  @@index([restaurant_id, created_at])
+  @@index([order_number])
+  @@index([created_at])  // For platform-wide date filtering
+}
+
+model OrderStatusHistory {
+  id         Int      @id @default(autoincrement())
+  order_id   Int
+  status     String   // "confirmed", "preparing", "ready", "picked_up", "cancelled"
+  changed_by Int?     // User ID who changed status (null = system)
+  created_at DateTime @default(now())
+
+  order      Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id])
+  @@index([created_at])
+}
+
+model Refund {
+  id               Int      @id @default(autoincrement())
+  order_id         Int
+  amount           Float    // Refund amount
+  reason           String?  // Why refund was issued
+  stripe_refund_id String?  // Stripe refund ID
+  status           String   @default("pending")  // "pending", "succeeded", "failed"
+  created_by       Int?     // User ID who initiated
+  created_at       DateTime @default(now())
+
+  order            Order    @relation(fields: [order_id], references: [id])
+
+  @@index([order_id])
+  @@index([status])
+}
+
+model Payout {
+  id                 Int        @id @default(autoincrement())
+  restaurant_id      Int
+  amount             Float      // Payout amount after commission
+  commission_amount  Float      // Commission deducted
+  period_start       DateTime   // Payout period start
+  period_end         DateTime   // Payout period end
+  order_count        Int        // Number of orders in period
+  stripe_transfer_id String?    // Stripe transfer ID
+  status             String     @default("pending")  // "pending", "processing", "completed", "failed"
+  created_at         DateTime   @default(now())
+
+  restaurant         Restaurant @relation(fields: [restaurant_id], references: [id])
+
+  @@index([restaurant_id])
+  @@index([status])
+  @@index([period_end])
+}

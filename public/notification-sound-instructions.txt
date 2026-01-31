@@ -1,0 +1,24 @@
+NOTIFICATION SOUND SETUP INSTRUCTIONS
+======================================
+
+To add the notification sound for real-time order updates:
+
+1. Download a free notification sound from:
+   - https://mixkit.co/free-sound-effects/notification/
+   - https://freesound.org/ (search for "notification")
+   - Any royalty-free sound library
+
+2. Requirements:
+   - Format: MP3 (widely supported)
+   - File size: < 50KB recommended
+   - Duration: 1-2 seconds
+   - Pleasant, non-intrusive tone
+
+3. Save the file as:
+   public/notification.mp3
+
+4. The audio will automatically play when new orders arrive
+   (Note: Some browsers may block autoplay until user interacts with the page)
+
+Alternative (for testing):
+You can use any short MP3 file temporarily for testing purposes.
