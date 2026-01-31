@@ -9,3 +9,4 @@ node_modules
 
 # Exclude generated/downloaded UI folders
 Restaurant Admin Portal UI*/
+tmpclaude-*
