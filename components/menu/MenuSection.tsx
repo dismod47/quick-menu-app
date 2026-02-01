@@ -65,7 +65,7 @@ export default function MenuSection({
   orderingPausedMessage,
   orderLeadTimeMinutes = 15
 }: MenuSectionProps) {
-  const itemRefs = useRef<Map<number, HTMLDivElement>>(new Map())
+  const itemRefs = useRef<Map<number, HTMLElement>>(new Map())
   const { cart, addItem, updateQuantity, showToast } = useCart()
 
   // Get restaurant open status

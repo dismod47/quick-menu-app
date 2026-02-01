@@ -213,7 +213,7 @@ export default function RestaurantDashboardClient({
                           border: '1px solid #e5e7eb',
                           borderRadius: '8px'
                         }}
-                        formatter={(value: number) => [value, 'Orders']}
+                        formatter={(value) => [value ?? 0, 'Orders']}
                       />
                       <Bar dataKey="orders" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                     </BarChart>
@@ -241,7 +241,7 @@ export default function RestaurantDashboardClient({
                           border: '1px solid #e5e7eb',
                           borderRadius: '8px'
                         }}
-                        formatter={(value: number) => [formatCurrencyFull(value), 'Revenue']}
+                        formatter={(value) => [formatCurrencyFull(Number(value) || 0), 'Revenue']}
                         labelFormatter={(label) => {
                           const item = analytics.trends.revenueByDay.find(d => d.day === label)
                           return item ? `${label} (${item.orders} orders)` : label

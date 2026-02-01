@@ -15,7 +15,7 @@ interface ItemEditPanelProps {
 
 // Generate unique ID
 const makeId = () => {
-  if (globalThis.crypto?.randomUUID) return crypto.randomUUID()
+  if (typeof globalThis.crypto?.randomUUID === 'function') return crypto.randomUUID()
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 

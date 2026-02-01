@@ -291,6 +291,11 @@ function CheckoutContent({ slug }: { slug: string }) {
     )
   }
 
+  // Additional null guard for TypeScript narrowing
+  if (!cart) {
+    return null
+  }
+
   // Validation errors (out of stock items, closed restaurant)
   if (validationErrors.length > 0) {
     return (

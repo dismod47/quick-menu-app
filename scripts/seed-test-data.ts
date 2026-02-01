@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client'
+import { Prisma, PrismaClient } from '@prisma/client'
 import { PrismaLibSql } from '@prisma/adapter-libsql'
 import bcrypt from 'bcrypt'
 
@@ -302,7 +302,7 @@ async function main() {
         sort_order: item.sort_order,
         is_active: true,
         in_stock: true,
-        customizations: item.customizations || null
+        customizations: item.customizations ?? Prisma.DbNull
       }
     })
   }
